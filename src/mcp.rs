@@ -17,10 +17,14 @@ use crate::core::{
     },
 };
 
+/// Message returned by tools that need the host machine when served without it.
+pub const HOST_ONLY_TOOL_ERROR: &str = "requires a local logcut install; this tool needs host access and is unavailable in the hosted server";
+
 /// Tool handler shared by every MCP session.
 #[derive(Debug, Clone)]
 pub struct LogcutServer {
     tool_router: ToolRouter<Self>,
+    host_tools: bool,
 }
 
 impl Default for LogcutServer {
@@ -31,8 +35,17 @@ impl Default for LogcutServer {
 
 impl LogcutServer {
     pub fn new() -> Self {
+        Self::with_host_tools(true)
+    }
+
+    pub fn for_hosted() -> Self {
+        Self::with_host_tools(false)
+    }
+
+    pub fn with_host_tools(host_tools: bool) -> Self {
         Self {
             tool_router: Self::tool_router(),
+            host_tools,
         }
     }
 }
@@ -73,6 +86,9 @@ impl LogcutServer {
         &self,
         Parameters(request): Parameters<LastCrashRequest>,
     ) -> Result<Json<String>, String> {
+        if !self.host_tools {
+            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        }
         let root = request.workspace_root.as_deref().unwrap_or(".");
         core::watch::read_last_crash(Path::new(root))
             .map(Json)
@@ -100,6 +116,9 @@ impl LogcutServer {
         &self,
         Parameters(request): Parameters<SliceContainerRequest>,
     ) -> Result<Json<SliceReport>, String> {
+        if !self.host_tools {
+            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        }
         core::slice_container(request)
             .await
             .map(Json)
@@ -114,6 +133,9 @@ impl LogcutServer {
         &self,
         Parameters(request): Parameters<SliceServiceRequest>,
     ) -> Result<Json<SliceReport>, String> {
+        if !self.host_tools {
+            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        }
         core::slice_service(request)
             .await
             .map(Json)
@@ -141,4 +163,65 @@ pub async fn serve() -> anyhow::Result<()> {
         .await
         .map_err(|error| anyhow::anyhow!("MCP session ended: {error}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::models::{LastCrashRequest, SliceContainerRequest, SliceServiceRequest};
+
+    #[tokio::test]
+    async fn stdio_tools_keep_host_access() {
+        let err = LogcutServer::new()
+            .slice_container(Parameters(SliceContainerRequest {
+                container: "logcut-no-such-container".into(),
+                tail_lines: Some(10),
+                since: None,
+                workspace_root: Some(".".into()),
+                max_chars: Some(1000),
+            }))
+            .await
+            .err().expect("missing docker must produce an error");
+        assert!(!err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
+
+    #[tokio::test]
+    async fn hosted_container_tool_requires_local_install() {
+        let err = LogcutServer::for_hosted()
+            .slice_container(Parameters(SliceContainerRequest {
+                container: "anything".into(),
+                tail_lines: Some(10),
+                since: None,
+                workspace_root: Some(".".into()),
+                max_chars: Some(1000),
+            }))
+            .await
+            .err().expect("hosted container tool must refuse");
+        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
+
+    #[tokio::test]
+    async fn hosted_service_tool_requires_local_install() {
+        let err = LogcutServer::for_hosted()
+            .slice_service(Parameters(SliceServiceRequest {
+                unit: "anything.service".into(),
+                lines: Some(10),
+                workspace_root: Some(".".into()),
+                max_chars: Some(1000),
+            }))
+            .await
+            .err().expect("hosted service tool must refuse");
+        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
+
+    #[tokio::test]
+    async fn hosted_last_crash_tool_requires_local_install() {
+        let err = LogcutServer::for_hosted()
+            .get_last_crash(Parameters(LastCrashRequest {
+                workspace_root: Some(".".into()),
+            }))
+            .await
+            .err().expect("hosted last-crash tool must refuse");
+        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
 }
