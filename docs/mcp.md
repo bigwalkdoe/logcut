@@ -10,6 +10,8 @@ logcut mcp
 
 The server speaks JSON-RPC 2.0 over stdio and exits when the client closes stdin. **stdout is reserved for JSON-RPC messages**; diagnostics, including `logcut init` progress messages and tracing output, go to stderr with ANSI colouring disabled. If you capture stdout yourself, do not mix human-readable text into it — an MCP client will try to parse it as protocol data.
 
+On `initialize`, the handshake reports `serverInfo.name = "logcut"` and `serverInfo.version` set to the crate version, in both stdio and hosted modes.
+
 The MCP-only build is available as `cargo build --no-default-features --features mcp`; a build without the `mcp` feature reports that the feature is missing instead of starting a server.
 
 ### Hosted HTTP mode
