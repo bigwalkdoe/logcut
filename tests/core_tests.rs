@@ -522,8 +522,14 @@ fn mcp_stdio_handshake_initializes_and_lists_tools() {
     let initialized = next_message();
     assert_eq!(initialized["jsonrpc"], "2.0");
     assert_eq!(initialized["id"], 1);
-    assert!(
-        initialized["result"]["serverInfo"]["name"].is_string(),
+    assert_eq!(
+        initialized["result"]["serverInfo"]["name"].as_str(),
+        Some("logcut"),
+        "{initialized}"
+    );
+    assert_eq!(
+        initialized["result"]["serverInfo"]["version"].as_str(),
+        Some(env!("CARGO_PKG_VERSION")),
         "{initialized}"
     );
 
