@@ -41,6 +41,9 @@ jobs:
       - name: Run test suite (hybrid build)
         run: cargo test --locked
 
+      - name: Run test suite (all features, including HTTP)
+        run: cargo test --locked --all-features
+
       - name: Verify MCP-only feature build
         run: cargo check --locked --no-default-features --features mcp
 

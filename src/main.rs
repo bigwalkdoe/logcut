@@ -47,6 +47,9 @@ enum Commands {
     Ask(AskArgs),
     /// Serve the MCP protocol over stdio
     Mcp,
+    /// Serve the MCP protocol over Streamable HTTP (hosted deployments)
+    #[cfg(feature = "http")]
+    ServeHttp(ServeHttpArgs),
     /// Install MCP config and /debug-log commands for AI hosts
     Init(InitArgs),
 }
@@ -144,6 +147,15 @@ struct AskArgs {
     question: Vec<String>,
     #[arg(long, default_value = ".")]
     workspace_root: String,
+}
+
+#[cfg(feature = "http")]
+#[derive(Args)]
+struct ServeHttpArgs {
+    #[arg(long, env = "LOGCUT_HTTP_HOST", default_value = "0.0.0.0")]
+    host: String,
+    #[arg(long, env = "LOGCUT_HTTP_PORT", default_value_t = 8080)]
+    port: u16,
 }
 
 #[derive(Args)]
@@ -271,6 +283,8 @@ async fn main() -> Result<()> {
             #[cfg(not(feature = "mcp"))]
             anyhow::bail!("this build does not include the mcp feature")
         }
+        #[cfg(feature = "http")]
+        Commands::ServeHttp(args) => logcut::http::serve_http(&args.host, args.port).await,
         Commands::Slice(args) => {
             let piped =
                 if args.file.is_none() && args.raw_text.is_none() && !io::stdin().is_terminal() {

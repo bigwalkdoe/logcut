@@ -5,3 +5,5 @@ pub mod agent;
 pub mod core;
 #[cfg(feature = "mcp")]
 pub mod mcp;
+#[cfg(feature = "http")]
+pub mod http;

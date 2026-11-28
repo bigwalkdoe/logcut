@@ -14,6 +14,7 @@ readme = "README.md"
 default = ["cli", "mcp"]
 cli = ["dep:reqwest"]
 mcp = ["dep:rmcp"]
+http = ["mcp", "dep:axum", "rmcp/transport-streamable-http-server", "tokio/net", "tokio/signal"]
 
 [dependencies]
 anyhow = "1.0"
@@ -29,6 +30,8 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 # Optional interface layers
 rmcp = { version = "3.9", features = ["server", "macros", "transport-io"], optional = true }
 reqwest = { version = "0.13", features = ["json"], optional = true }
+axum = { version = "0.8", optional = true }
 
 [dev-dependencies]
 tempfile = "3.15"
+tower = { version = "0.5", features = ["util"] }
