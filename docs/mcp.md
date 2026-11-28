@@ -16,6 +16,8 @@ The MCP-only build is available as `cargo build --no-default-features --features
 
 For managed hosting, build with `--features http` and run `logcut serve-http`. It serves the same tools over Streamable HTTP at `0.0.0.0:8080/mcp` (`--host` / `--port`, or `LOGCUT_HTTP_HOST` / `LOGCUT_HTTP_PORT`). All six tools are declared, but `slice_container`, `slice_service`, and `get_last_crash` need host resources and return a "requires a local logcut install" error in hosted mode. The container has no public address; the marketplace gateway handles authentication, so the HTTP server performs no token check.
 
+**Resources and storage.** The hosted server is stateless: no MCP tool writes files, creates caches, or needs a persistent disk, so it fits a small container (the marketplace's Starter tier is 0.25 vCPU / 0.5 GB). The release binary is about 14 MB and uses about 7 MB RSS at idle; a cold start is just process startup. Since the host-dependent tools are refused there, no Docker daemon, journal, or workspace is required. The hosted build excludes the `cli`/`reqwest` features, so it has no outbound network dependencies.
+
 ## Tools
 
 All tools accept typed arguments whose JSON schemas are generated from the same Rust structs used by the core library (`#[derive(..., schemars::JsonSchema)]`), so the published schema cannot drift from the implementation. Omitted optional fields use the defaults below.
