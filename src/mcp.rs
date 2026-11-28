@@ -5,7 +5,7 @@ use std::path::Path;
 use rmcp::{
     Json, ServerHandler, ServiceExt,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    model::{ServerCapabilities, ServerConfig},
+    model::{Implementation, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router,
 };
 
@@ -146,9 +146,11 @@ impl LogcutServer {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for LogcutServer {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
-            "Slice noisy logs, stacktraces and error bursts down to diagnostic signal.",
-        )
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("logcut", env!("CARGO_PKG_VERSION")))
+            .with_instructions(
+                "Slice noisy logs, stacktraces and error bursts down to diagnostic signal.",
+            )
     }
 }
 
