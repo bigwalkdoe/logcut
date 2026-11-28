@@ -115,10 +115,7 @@ async fn http_hosted_tools_return_host_only_errors() {
     let session = session_id(&router).await;
     for (tool, arguments) in [
         ("slice_container", json!({"container": "anything"})),
-        (
-            "get_last_crash",
-            json!({"workspace_root": "."}),
-        ),
+        ("get_last_crash", json!({"workspace_root": "."})),
     ] {
         let (status, _, body) = post(
             &router,

@@ -181,7 +181,8 @@ mod tests {
                 max_chars: Some(1000),
             }))
             .await
-            .err().expect("missing docker must produce an error");
+            .err()
+            .expect("missing docker must produce an error");
         assert!(!err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
     }
 
@@ -196,7 +197,8 @@ mod tests {
                 max_chars: Some(1000),
             }))
             .await
-            .err().expect("hosted container tool must refuse");
+            .err()
+            .expect("hosted container tool must refuse");
         assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
     }
 
@@ -210,7 +212,8 @@ mod tests {
                 max_chars: Some(1000),
             }))
             .await
-            .err().expect("hosted service tool must refuse");
+            .err()
+            .expect("hosted service tool must refuse");
         assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
     }
 
@@ -221,7 +224,8 @@ mod tests {
                 workspace_root: Some(".".into()),
             }))
             .await
-            .err().expect("hosted last-crash tool must refuse");
+            .err()
+            .expect("hosted last-crash tool must refuse");
         assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
     }
 }
