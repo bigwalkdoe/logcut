@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Root `Dockerfile` and `.dockerignore` for a small Alpine container running the HTTP server.
 - MCP Registry metadata (`server.json`), README badge, and `mcp-name` marker for MCPRush listing and ownership verification.
 
+### Changed
+
+- MCP `initialize` now reports `logcut` and the crate version in `serverInfo` instead of the `rmcp` SDK defaults.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
