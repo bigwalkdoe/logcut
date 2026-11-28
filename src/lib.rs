@@ -3,7 +3,7 @@
 #[cfg(feature = "cli")]
 pub mod agent;
 pub mod core;
-#[cfg(feature = "mcp")]
-pub mod mcp;
 #[cfg(feature = "http")]
 pub mod http;
+#[cfg(feature = "mcp")]
+pub mod mcp;
