@@ -16,12 +16,22 @@ Prebuilt archives for Linux x86_64, macOS x86_64/aarch64, and Windows x86_64 are
 | --- | --- | --- |
 | `cli` | yes | `logcut ask` (pulls in `reqwest`) |
 | `mcp` | yes | `logcut mcp` (pulls in `rmcp`) |
+| `http` | no | `logcut serve-http` (Streamable HTTP for hosted deployments; implies `mcp`) |
 
 `slice`, `test`, `watch`, `build`, `docker`, `journal`, and `init` are available in every build. To build an MCP-only server:
 
 ```bash
 cargo build --no-default-features --features mcp
 ```
+
+To serve MCP over Streamable HTTP at `/mcp` (used by the managed-hosting container):
+
+```bash
+cargo build --release --features http
+logcut serve-http --host 0.0.0.0 --port 8080
+```
+
+`--host` / `--port` default to `0.0.0.0` / `8080` and read `LOGCUT_HTTP_HOST` / `LOGCUT_HTTP_PORT` from the environment. In hosted mode, `slice_container`, `slice_service`, and `get_last_crash` return a "requires a local logcut install" error because the container has no Docker daemon, journal, or persistent workspace.
 
 ## Choosing an input source
 

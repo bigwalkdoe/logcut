@@ -12,6 +12,10 @@ The server speaks JSON-RPC 2.0 over stdio and exits when the client closes stdin
 
 The MCP-only build is available as `cargo build --no-default-features --features mcp`; a build without the `mcp` feature reports that the feature is missing instead of starting a server.
 
+### Hosted HTTP mode
+
+For managed hosting, build with `--features http` and run `logcut serve-http`. It serves the same tools over Streamable HTTP at `0.0.0.0:8080/mcp` (`--host` / `--port`, or `LOGCUT_HTTP_HOST` / `LOGCUT_HTTP_PORT`). All six tools are declared, but `slice_container`, `slice_service`, and `get_last_crash` need host resources and return a "requires a local logcut install" error in hosted mode. The container has no public address; the marketplace gateway handles authentication, so the HTTP server performs no token check.
+
 ## Tools
 
 All tools accept typed arguments whose JSON schemas are generated from the same Rust structs used by the core library (`#[derive(..., schemars::JsonSchema)]`), so the published schema cannot drift from the implementation. Omitted optional fields use the defaults below.

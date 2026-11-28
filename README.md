@@ -116,6 +116,15 @@ This generates:
 
 Existing files are left untouched. Each config launches `logcut mcp` over stdio; JSON-RPC lives on stdout and all diagnostics go to stderr.
 
+For hosted deployments (including MCPRush managed hosting), build with the `http` feature and run:
+
+```bash
+cargo build --release --features http
+logcut serve-http --host 0.0.0.0 --port 8080   # MCP at /mcp
+```
+
+`--host` and `--port` can also be set with `LOGCUT_HTTP_HOST` and `LOGCUT_HTTP_PORT`. A root `Dockerfile` builds the same binary into a small Alpine image. The hosted server declares all six tools below; `slice_container`, `slice_service`, and `get_last_crash` need the host machine and return a "requires a local logcut install" error there. Use a local install for those three.
+
 | Tool | Input | Result |
 | --- | --- | --- |
 | `slice_log` | file path or raw text | deduplicated errors, stack frames, source context, NDJSON entries with breadcrumbs |

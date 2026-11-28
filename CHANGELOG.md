@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `logcut serve-http` (feature `http`): serves the MCP tools over Streamable HTTP at `/mcp` for hosted deployments, with `--host` / `--port` and `LOGCUT_HTTP_HOST` / `LOGCUT_HTTP_PORT`.
+- Root `Dockerfile` and `.dockerignore` for a small Alpine container running the HTTP server.
+- MCP Registry metadata (`server.json`), README badge, and `mcp-name` marker for MCPRush listing and ownership verification.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
