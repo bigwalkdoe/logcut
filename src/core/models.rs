@@ -286,6 +286,10 @@ impl Default for SliceTestArgs {
 pub struct TestFailure {
     pub name: Option<String>,
     pub location: Option<String>,
+    /// Internal to rendering: the same text is already present in `text` on the
+    /// enclosing report, so emitting it here would duplicate the payload.
+    #[serde(skip)]
+    #[schemars(skip)]
     pub message: String,
     pub snippet: Option<SourceSnippet>,
 }
