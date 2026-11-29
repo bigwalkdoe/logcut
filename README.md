@@ -175,6 +175,114 @@ logcut serve-http --host 0.0.0.0 --port 8080   # MCP at /mcp
 
 `--host` and `--port` default to `0.0.0.0` and `8080` and read `LOGCUT_HTTP_HOST` / `LOGCUT_HTTP_PORT` from the environment. A root `Dockerfile` builds the same binary into a small Alpine image. The hosted server declares all six tools, but `slice_container`, `slice_service`, and `get_last_crash` need the host machine and return a "requires a local logcut install" error there; use a local install for those three.
 
+---
+
+## CLI Usage
+
+Use `logcut` directly in terminal pipelines, Git hooks, or standalone debugging sessions.
+
+```bash
+# Slice a file, piped output, or inline text
+logcut slice /var/log/app.log --context-lines 10 --stats
+cargo test 2>&1 | logcut slice --stats
+
+# Filter structured NDJSON by severity and fields
+logcut slice app.ndjson --min-level warn --where 'status>=500' --where 'service=auth'
+
+# Keep only failing tests with source context
+cargo test 2>&1 | logcut test --stats
+logcut test pytest-output.txt --workspace-root /path/to/repo
+
+# Watch a command and save its last crash
+logcut watch --workspace-root /path/to/repo -- cargo test
+
+# Collapse compiler error walls into root causes
+cargo build 2>&1 | logcut build --stats
+logcut build compiler.log --workspace-root /path/to/repo --max-errors 5
+
+# Container and systemd sources
+logcut docker my-api --tail-lines 2000 --since 1h
+logcut journal api.service --lines 1000
+
+# Agentic loop (needs OPENAI_API_KEY; optional OPENAI_BASE_URL / OPENAI_MODEL)
+logcut ask "why does the worker panic on startup?"
+```
+
+`--stats` writes JSON size/token statistics to **stderr**, so stdout stays pipe-safe. `--workspace-root` controls which frames count as application code and where `path:line` snippets are read from.
+
+Defaults: `slice` tails 5,000 lines (`--tail-lines 5000`), keeps 3 context lines (`--context-lines 3`), and caps rendered text at 12,000 characters (`--max-chars 12000`); `build` reports 10 root causes (`--max-errors 10`) with the same context and character limits; `watch` keeps a 500-line ring (`--ring-lines 500`); `docker` tails 2,000 lines and `journal` 1,000 lines. `ask` requires `OPENAI_API_KEY`; `OPENAI_MODEL` defaults to `gpt-4o-mini` and `OPENAI_BASE_URL` to `https://api.openai.com/v1`.
+
+---
+
+## Reports
+
+A `slice` report deduplicates error bursts, keeps surviving stack frames, and inlines source around application frames. A compiler report collapses cascades into root causes. Structured NDJSON keeps entries and breadcrumbs. Test reports keep failures and assertion diffs.
+
+### Stacktrace report
+
+```text
+== Error bursts ==
+[x3 | first: 02:14:02 | last: 02:14:58] ERROR Connection refused to <UUID>
+
+== Stacktrace ==
+thread 'main' panicked at src/handler.rs:42:9:
+... [3 framework/runtime frames hidden] ...
+at logcut::handler::process (src/handler.rs:42:9)
+
+== Source context ==
+--- src/handler.rs (39:45) ---
+  39 | // line 39
+> 42 | let conn = connect();
+```
+
+### Compiler report
+
+```text
+== Compiler errors ==
+[1] E0277 src/api.rs:42:18 — the trait bound `User: Serialize` is not satisfied
+    [+3 trait/note lines collapsed]
+    | serde_json::to_string(user)
+
+== Source context ==
+--- src/api.rs (39:45) ---
+  39 | // line 39
+> 42 | serde_json::to_string(user)
+```
+
+### Structured NDJSON report
+
+```text
+== Structured logs ==
+02:14:58 ERROR Connection refused
+  fields: service=auth status=500
+  breadcrumbs:
+  02:14:57 INFO retrying request
+```
+
+### Test report
+
+```text
+== Test failures ==
+--- failure 1 ---
+name: checkout_rejects_expired_card
+location: tests/checkout.rs:88
+message:
+assertion `left == right` failed
+  left: 402
+ right: 200
+
+== Source context ==
+--- tests/checkout.rs (85:91) ---
+  85 | // line 85
+> 88 | assert_eq!(status, 200);
+
+[passing lines stripped: 1204 | failures: 1]
+```
+
+`slice` keeps the last 5,000 lines by default. `--max-chars` truncates rendered text only, while structured fields stay complete.
+
+---
+
 ## Working with treecut
 
 [`treecut`](https://crates.io/crates/treecut) maps a codebase; `logcut` explains what broke at runtime. Use them together in OpenCode, Claude Code, or Cursor:
