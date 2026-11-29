@@ -294,18 +294,56 @@ assertion `left == right` failed
 
 The `/debug-log` command created by `logcut init` gives the agent that workflow in one step.
 
+---
+
+## Architecture
+
+`logcut` is structured around a pure, UI-agnostic Rust core shared identically by the MCP server, the CLI, and the hosted HTTP layer:
+
+```text
+                    ┌──────────────────────────┐
+                    │      logcut (binary)     │
+                    └────────────┬─────────────┘
+                                 │
+            ┌────────────────────┼────────────────────┐
+            ▼                    ▼                    ▼
+   ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+   │ MCP stdio (rmcp) │ │ CLI (clap)       │ │ HTTP (axum)      │
+   │ JSON-RPC / stdio │ │ slice · test ·   │ │ /mcp             │
+   │                  │ │ watch · build    │ │                  │
+   └────────┬─────────┘ └────────┬─────────┘ └────────┬─────────┘
+            └────────────────────┼────────────────────┘
+                                 ▼
+   ┌──────────────────────────────────────────────────────────┐
+   │                     Pure core engine                     │
+   │  redaction · dedup · stacktraces · NDJSON · tests ·      │
+   │  compiler cascades · source snippets · bounded reads     │
+   └──────────────────────────────────────────────────────────┘
+```
+
+- **stdout is reserved for reports and JSON-RPC.** Diagnostics, tracing, and `--stats` go to stderr, so MCP framing and terminal pipelines stay clean.
+- **Redaction runs before rendering and again over the final text.** Structured `snippets` remain raw source lines; treat them as sensitive if your sources hold credentials.
+- **File input is tailed backwards in 8 KiB chunks.** The reader never seeks from the beginning or allocates the whole file, and `max_chars` truncates rendered text only.
+- **MCP schemas are generated from the same Rust structs (`schemars`).** The published contract cannot drift from the implementation.
+- **Hosted mode is stateless.** No tool writes files, creates caches, or needs a persistent disk, and host-dependent tools are refused there.
+
+---
+
 ## Feature flags
 
 | Feature | Default | Provides |
 | --- | --- | --- |
 | `cli` | yes | `logcut ask` agent loop (`reqwest`) |
 | `mcp` | yes | `logcut mcp` stdio server (`rmcp`) |
+| `http` | no | `logcut serve-http` (`axum`; implies `mcp`) |
 
 `slice`, `test`, `watch`, `build`, `docker`, `journal`, and `init` are available in every build.
 
 ```bash
 cargo build --no-default-features --features mcp   # MCP-only server
 ```
+
+---
 
 ## Documentation
 
@@ -315,6 +353,8 @@ Start with the [documentation index](docs/README.md):
 - [MCP and agent reference](docs/mcp.md) — stdio tools, host setup, and `logcut ask`
 - [Architecture guide](docs/architecture.md) — modules, invariants, and extension points
 - [Troubleshooting](docs/troubleshooting.md) — common symptoms and fixes
+
+---
 
 ## Development
 
@@ -326,6 +366,19 @@ cargo check --no-default-features --features mcp
 cargo publish --dry-run
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+## Contributing
 
-Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Contributions are welcome—especially new language parsers, compiler-output fixtures, and redaction edge cases. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, validation expectations, and PR guidance, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+## Privacy
+
+`logcut` is local-first and collects no telemetry. `logcut` itself makes no network calls in `slice`, `test`, `watch`, `build`, `docker`, or `journal`; `ask` is the exception and sends the sliced context to the OpenAI-compatible endpoint you configure. Redaction is on by default, but structured `snippets` are raw source lines.
+
+## License
+
+Dual-licensed under either of:
+
+- **Apache License, Version 2.0** ([LICENSE-APACHE](LICENSE-APACHE) or http://apache.org)
+- **MIT License** ([LICENSE-MIT](LICENSE-MIT) or http://opensource.org)
+
+at your option.
