@@ -1,77 +1,34 @@
-# logcut
+<div align="center">
 
-[![crates.io](https://img.shields.io/crates/v/logcut.svg)](https://crates.io/crates/logcut)
+# `logcut`
+
+**Local-First Stacktrace, Runtime Log, Test & Compiler-Error Slicing for AI Coding Agents**
+
+[![Crates.io](https://img.shields.io/crates/v/logcut.svg)](https://crates.io/crates/logcut)
 [![docs.rs](https://docs.rs/logcut/badge.svg)](https://docs.rs/logcut)
 [![CI](https://github.com/bigwalkdoe/logcut/actions/workflows/ci.yml/badge.svg)](https://github.com/bigwalkdoe/logcut/actions/workflows/ci.yml)
-[![license](https://img.shields.io/crates/l/logcut.svg)](https://crates.io/crates/logcut)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![Built With Rust](https://img.shields.io/badge/built_with-Rust-CE422B.svg)](https://rust-lang.org)
+[![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8A2BE2.svg)](https://modelcontextprotocol.io)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-4B5563.svg)](https://registry.modelcontextprotocol.io)
+[![Homebrew](https://img.shields.io/badge/Homebrew-bigwalkdoe%2Ftap-FBB040.svg)](https://github.com/bigwalkdoe/homebrew-tap)
+
 [![logcut MCP server](https://mcprush.com/badge/logcut-mcp/card.svg)](https://mcprush.com/to/logcut-mcp?ref=badge)
 
-Local-first, high-speed **stacktrace, runtime log & compiler error slicing** for AI coding agents and terminal pipelines.
+Stop pasting 10,000-line logs and compiler walls into your LLM.<br/>
+`logcut` keeps the crashing frames, root causes, failing assertions, and exact source lines—and drops the rest.
 
-`logcut` is one Rust binary with two interfaces over the same pure-Rust core:
-
-- **`logcut mcp`** — an MCP stdio server exposing `slice_log`, `slice_test`, `slice_build`, `slice_container`, `slice_service`, and `get_last_crash`.
-- **`logcut slice` / `test` / `watch` / `build` / `docker` / `journal` / `ask`** — a CLI that compresses thousands of noisy lines into a surgical diagnostic report.
-
-Secrets are redacted by default (Bearer tokens, `sk-`/`ghp_`/AWS keys, database URLs). Large files are tailed from the end in bounded chunks; stacktraces from Rust, Python, JS/TS, Go, and Java/JVM lose their vendor frames while surviving app frames are inlined with the exact crashing source lines. Compiler output from `rustc`/`cargo`, `tsc`, `go build`, and `gcc`/`clang` is collapsed into root causes with `path:line` snippets.
-
-Structured NDJSON logs are detected automatically: static `pid`/`hostname`/`v` metadata is dropped, `min_level` and repeatable `--where` filters narrow the stream, and each error carries up to five preceding `INFO`/`WARN` breadcrumbs with the same `trace_id` or `request_id`. Test output from `cargo test`, `pytest`, `jest`/`vitest`, and `go test` loses passing lines while assertion diffs and `file:line` source context survive. `logcut watch -- <COMMAND...>` streams a command and atomically saves the last crash to `.logcut/last-crash.md`.
+[Why logcut?](#why-logcut) • [Quickstart](#quickstart) • [MCP Setup](#mcp-server-setup) • [CLI Usage](#cli-usage) • [Architecture](#architecture)
 
 MCP Registry: `mcp-name: io.github.bigwalkdoe/logcut`
 
-## Install
-
-```bash
-cargo install logcut
-```
-
-For a one-command install of both logcut and treecut with shared agent setup, see [agentcut](https://github.com/bigwalkdoe/agentcut).
-
-Or build from source:
-
-```bash
-cargo build --release
-./target/release/logcut --help
-```
-
-Or grab a prebuilt archive from the [v0.3.0 GitHub release](https://github.com/bigwalkdoe/logcut/releases/tag/v0.3.0): Linux x86_64, macOS x86_64 and aarch64, and Windows x86_64. Each archive has a matching `.sha256` checksum file; unpack it and put the `logcut` binary on your `PATH`.
-
-## CLI
-
-```bash
-# Pipe a failing command straight into the slicer
-cargo test 2>&1 | logcut slice --stats
-
-# Slice a file, keeping 10 lines of context around crashing frames
-logcut slice /var/log/app.log --context-lines 10 --stats
-
-# Keep only structured WARN+ entries for one service with HTTP 5xx status
-logcut slice app.ndjson --min-level warn --where 'status>=500' --where 'service=auth'
-
-# Strip passing test lines and keep only failures with source context
-cargo test 2>&1 | logcut test --stats
-logcut test pytest-output.txt --workspace-root /path/to/repo
-
-# Watch a command live and save its last crash report
-logcut watch --workspace-root /path/to/repo -- cargo test
-
-# Collapse compiler error walls into root causes (rustc, tsc, go build, gcc/clang)
-cargo build 2>&1 | logcut build --stats
-logcut build compiler.log --workspace-root /path/to/repo --max-errors 5
-
-# Container and systemd sources
-logcut docker my-api --tail-lines 2000 --since 1h
-logcut journal api.service --lines 1000
-
-# Agentic loop (needs OPENAI_API_KEY; optional OPENAI_BASE_URL / OPENAI_MODEL)
-logcut ask "why does the worker panic on startup?"
-```
-
-`--stats` writes JSON size/token statistics to **stderr**, so the report on stdout stays pipe-safe. `--workspace-root` controls which stack frames count as application code and where `path:line` snippets are read from. `build` defaults to 10 root causes (`--max-errors`) and 3 lines of source context (`--context-lines`); when reading a file it tails the last 5,000 lines unless `--tail-lines` says otherwise.
-
-A report looks like:
+</div>
 
 ```text
+$ wc -l app.log
+10482 app.log
+
+$ logcut slice app.log --stats
 == Error bursts ==
 [x3 | first: 02:14:02 | last: 02:14:58] ERROR Connection refused to <UUID>
 
@@ -86,29 +43,74 @@ at logcut::handler::process (src/handler.rs:42:9)
 > 42 | let conn = connect();
 ```
 
-A compiler report looks like:
+`--stats` writes JSON size/token savings to stderr, so the report on stdout stays pipe-safe.
 
-```text
-== Compiler errors ==
-[1] E0277 src/api.rs:42:18 — the trait bound `User: Serialize` is not satisfied
-    [+3 trait/note lines collapsed]
-    | serde_json::to_string(user)
+---
 
-== Source context ==
---- src/api.rs (39:45) ---
-  39 | // line 39
-> 42 | serde_json::to_string(user)
+## Why logcut?
+
+`logcut` is one Rust binary with two interfaces over the same pure-Rust core: an MCP server for AI hosts and a CLI for terminal pipelines. Each mode is built for the moment an agent or an engineer needs the failure, not the whole file.
+
+- **Stacktrace Slicing (`slice_log` / `logcut slice`)** — Redacts secrets, deduplicates error bursts, collapses consecutive vendor frames, and inlines the exact `path:line` source around surviving application frames.
+- **Compiler Cascade Collapsing (`slice_build` / `logcut build`)** — Parses `rustc`/`cargo`, `tsc`, `go build`, and `gcc`/`clang` output, merges repeated cascades, and reports root causes with occurrence counts.
+- **Test-Failure Slicing (`slice_test` / `logcut test`)** — Handles cargo, pytest, jest/vitest, and go test; strips passing lines while keeping assertion diffs and source context.
+- **Structured NDJSON (`--min-level`, `--where`)** — Detects NDJSON automatically, drops static `pid`/`hostname`/`v` metadata, filters by severity and field value, and attaches up to five correlated `INFO`/`WARN` breadcrumbs to each error.
+- **Redaction by Default** — Masks Bearer tokens, `sk-`/`rk-` keys, GitHub and AWS credentials, credential-bearing database URLs, and `api_key`/`password`/`secret` assignments before anything reaches your LLM.
+- **Crash Capture (`logcut watch` / `get_last_crash`)** — Streams a command, keeps a 500-line ring buffer, and atomically writes `.logcut/last-crash.md` when a panic, traceback, fatal error, or non-zero exit appears.
+- **Docker & systemd Sources (`slice_container` / `slice_service`)** — Runs the same slicing engine over `docker logs` and `journalctl` output, with explicit argument arrays instead of shell interpolation.
+- **Hosted Streamable HTTP (`serve-http`)** — Serves the same six MCP tools at `/mcp` behind the `http` feature for managed hosting, with a stateless server and no persistent disk.
+- **One Core, Two Interfaces** — `logcut mcp` and the CLI share one pure-Rust core, and MCP schemas are generated from the same structs so the contracts cannot drift.
+- **Built to Pair with treecut** — `treecut` maps the codebase; `logcut` explains what broke at runtime. Together they give an agent the code map and the failure evidence.
+
+---
+
+## Quickstart
+
+### Install via Cargo
+
+```bash
+cargo install logcut
 ```
 
-## MCP setup
+### Homebrew (macOS/Linux)
 
-Install config and slash commands for every supported host at once:
+```bash
+brew install bigwalkdoe/tap/logcut
+```
+
+### Prebuilt archives
+
+Prebuilt archives for Linux x86_64, macOS x86_64, macOS aarch64, and Windows x86_64 are attached to the [v0.3.0 release](https://github.com/bigwalkdoe/logcut/releases/tag/v0.3.0). Each archive has a matching `.sha256` checksum; unpack it and put the `logcut` binary on your `PATH`.
+
+### Build from source
+
+```bash
+git clone https://github.com/bigwalkdoe/logcut.git
+cd logcut
+cargo install --path .
+```
+
+For an MCP-only build that leaves out the `ask` HTTP client:
+
+```bash
+cargo install --path . --no-default-features --features mcp
+```
+
+For a one-command install of both `logcut` and `treecut` with shared agent setup, see [agentcut](https://github.com/bigwalkdoe/agentcut).
+
+---
+
+## MCP Server Setup
+
+`logcut mcp` speaks JSON-RPC 2.0 over standard `stdio` with no background daemons and no API keys. JSON-RPC stays on stdout; diagnostics and tracing go to stderr.
+
+### Quick setup (`logcut init`)
 
 ```bash
 logcut init --all          # or --opencode / --claude / --cursor
 ```
 
-This generates:
+With no flags, `init` writes all three sets.
 
 | Host | Server config | Slash command |
 | --- | --- | --- |
@@ -116,7 +118,53 @@ This generates:
 | Claude Code | `.mcp.json` | `.claude/commands/debug-log.md` |
 | Cursor | `.cursor/mcp.json` | `.cursor/rules/debug-log.mdc` |
 
-Existing files are left untouched. Each config launches `logcut mcp` over stdio; JSON-RPC lives on stdout and all diagnostics go to stderr.
+Existing files are left untouched, so rerunning `init` is safe.
+
+### OpenCode (`opencode.json`)
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "logcut": {
+        "type": "local",
+        "command": ["logcut", "mcp"]
+      }
+    }
+  }
+}
+```
+
+### Claude Code (`.mcp.json`) and Cursor (`.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "logcut": {
+      "type": "stdio",
+      "command": "logcut",
+      "args": ["mcp"],
+      "description": "Run logcut mcp over stdio"
+    }
+  }
+}
+```
+
+### Exposed MCP tools
+
+| Tool | Purpose | Key arguments |
+| :--- | :--- | :--- |
+| `slice_log` | Redacted, deduplicated logs with frames and source | `path`, `raw_text`, `workspace_root`, `tail_lines`, `context_lines`, `include_vendor_frames`, `max_chars`, `min_level`, `where_filters` |
+| `slice_test` | Failing tests with assertion diffs and source | `path`, `raw_text`, `workspace_root`, `tail_lines`, `context_lines`, `max_chars` |
+| `slice_build` | Compiler root causes and collapsed cascades | `path`, `raw_text`, `workspace_root`, `tail_lines`, `max_errors`, `context_lines`, `max_chars` |
+| `slice_container` | Docker logs through the same engine | `container`, `tail_lines`, `since`, `workspace_root`, `max_chars` |
+| `slice_service` | systemd journal through the same engine | `unit`, `lines`, `workspace_root`, `max_chars` |
+| `get_last_crash` | Report written by `logcut watch` | `workspace_root` |
+
+All tools accept an optional `workspace_root` for resolving `path:line` snippets. `slice_log` additionally accepts `min_level` and `where_filters` for NDJSON streams.
+
+### Hosted HTTP
 
 For hosted deployments (including MCPRush managed hosting), build with the `http` feature and run:
 
@@ -125,18 +173,7 @@ cargo build --release --features http
 logcut serve-http --host 0.0.0.0 --port 8080   # MCP at /mcp
 ```
 
-`--host` and `--port` can also be set with `LOGCUT_HTTP_HOST` and `LOGCUT_HTTP_PORT`. A root `Dockerfile` builds the same binary into a small Alpine image. The hosted server declares all six tools below; `slice_container`, `slice_service`, and `get_last_crash` need the host machine and return a "requires a local logcut install" error there. Use a local install for those three.
-
-| Tool | Input | Result |
-| --- | --- | --- |
-| `slice_log` | file path or raw text | deduplicated errors, stack frames, source context, NDJSON entries with breadcrumbs |
-| `slice_test` | test log path or raw text | failures with assertion diffs and source context |
-| `slice_build` | build log path or raw text | root-cause compiler errors, collapsed cascades, source context |
-| `slice_container` | container name | sliced Docker logs |
-| `slice_service` | systemd unit | sliced journal logs |
-| `get_last_crash` | workspace root | the markdown report written by `logcut watch` |
-
-All tools accept an optional `workspace_root` for resolving `path:line` snippets. `slice_log` additionally accepts `min_level` and `where_filters` for NDJSON streams.
+`--host` and `--port` default to `0.0.0.0` and `8080` and read `LOGCUT_HTTP_HOST` / `LOGCUT_HTTP_PORT` from the environment. A root `Dockerfile` builds the same binary into a small Alpine image. The hosted server declares all six tools, but `slice_container`, `slice_service`, and `get_last_crash` need the host machine and return a "requires a local logcut install" error there; use a local install for those three.
 
 ## Working with treecut
 
