@@ -44,6 +44,10 @@ static GO_FAIL: LazyLock<Regex> = LazyLock::new(|| {
 });
 static PYTEST_FAIL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\bFAILED\s+(\S+)").expect("pytest failure regex"));
+// `pytest -v` progress lines put the test id before FAILED and a percentage after it.
+static PYTEST_VERBOSE_FAIL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(\S+)\s+FAILED\s+\[\s*\d+%\s*\]\s*$").expect("pytest verbose failure regex")
+});
 static GO_SUMMARY_FAIL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?m)^\s*FAIL\s+(\S+)").expect("go summary failure regex"));
 static JEST_FAIL: LazyLock<Regex> = LazyLock::new(|| {
@@ -99,9 +103,10 @@ pub fn is_passing_line(line: &str) -> bool {
 }
 
 fn extract_name(block: &str) -> Option<String> {
-    const PATTERNS: [&LazyLock<Regex>; 5] = [
+    const PATTERNS: [&LazyLock<Regex>; 6] = [
         &CARGO_FAIL,
         &GO_FAIL,
+        &PYTEST_VERBOSE_FAIL,
         &PYTEST_FAIL,
         &GO_SUMMARY_FAIL,
         &JEST_FAIL,
@@ -179,12 +184,21 @@ pub fn parse_failures(text: &str, root: &Path, context_lines: usize) -> Vec<Test
         blocks.push(current.join("\n"));
     }
 
+    let mut seen_names = HashSet::new();
     blocks
         .into_iter()
         .filter(|block| has_failure_marker(block))
-        .map(|block| {
+        .filter_map(|block| {
             let clean = strip_ansi(&block);
             let name = extract_name(&clean);
+            // pytest prints each failure twice: a verbose progress line and a
+            // short-summary line. Keep the first block, which has the traceback.
+            if name
+                .as_ref()
+                .is_some_and(|name| !seen_names.insert(name.clone()))
+            {
+                return None;
+            }
             let (location, snippet) = match extract_frame(&clean) {
                 Some((location, frame)) => {
                     let snippet = resolve_frame(root, &frame, context_lines);
@@ -193,12 +207,12 @@ pub fn parse_failures(text: &str, root: &Path, context_lines: usize) -> Vec<Test
                 None => (None, None),
             };
 
-            TestFailure {
+            Some(TestFailure {
                 name,
                 location,
                 message: block,
                 snippet,
-            }
+            })
         })
         .collect()
 }
@@ -208,6 +222,7 @@ fn starts_named_failure(line: &str) -> bool {
     clean.starts_with("--- FAIL:")
         || clean.starts_with("test result: FAILED")
         || CARGO_FAIL.is_match(&clean)
+        || PYTEST_VERBOSE_FAIL.is_match(&clean)
         || clean.starts_with("FAILED ")
         || clean.starts_with("FAIL ")
         || clean.starts_with("✗ ")
@@ -473,5 +488,44 @@ mod tests {
         assert!(is_passing_line(".......... [100%]"));
         assert!(!is_passing_line("test slow ... FAILED"));
         assert!(!is_passing_line("--- FAIL: TestBroken (0.00s)"));
+    }
+
+    #[test]
+    fn pytest_verbose_progress_lines_name_each_failure() {
+        let report = slice(args(
+            "tests/test_x.py::test_a FAILED                                            [ 50%]\n\
+             tests/test_x.py::test_b FAILED                                            [100%]\n",
+        ))
+        .unwrap();
+
+        let names: Vec<_> = report.failures.iter().map(|f| f.name.as_deref()).collect();
+        assert_eq!(
+            names,
+            vec![
+                Some("tests/test_x.py::test_a"),
+                Some("tests/test_x.py::test_b")
+            ]
+        );
+    }
+
+    #[test]
+    fn pytest_verbose_summary_line_does_not_duplicate_failure() {
+        let report = slice(args(
+            "tests/test_x.py::test_a FAILED                                            [100%]\n\
+             =================================== FAILURES ===================================\n\
+             _______________________________ test_a ________________________________\n\
+             def test_a():\n\
+             E       AssertionError: bad\n\
+             tests/test_x.py:4: AssertionError\n\
+             =========================== short test summary info ============================\n\
+             FAILED tests/test_x.py::test_a - AssertionError: bad\n",
+        ))
+        .unwrap();
+
+        assert_eq!(report.failures.len(), 1, "{:?}", report.failures);
+        assert_eq!(
+            report.failures[0].name.as_deref(),
+            Some("tests/test_x.py::test_a")
+        );
     }
 }
