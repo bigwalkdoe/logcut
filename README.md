@@ -25,6 +25,8 @@ MCP Registry: `mcp-name: io.github.bigwalkdoe/logcut`
 cargo install logcut
 ```
 
+For a one-command install of both logcut and treecut with shared agent setup, see [agentcut](https://github.com/bigwalkdoe/agentcut).
+
 Or build from source:
 
 ```bash
