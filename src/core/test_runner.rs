@@ -509,6 +509,28 @@ mod tests {
     }
 
     #[test]
+    fn serialized_report_does_not_duplicate_failure_message() {
+        let report = slice(args(
+            "tests/test_x.py::test_a FAILED                                            [100%]\n\
+             E       AssertionError: bad\n",
+        ))
+        .unwrap();
+        let json = serde_json::to_string(&report).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+
+        assert!(
+            value["text"]
+                .as_str()
+                .unwrap()
+                .contains("AssertionError: bad")
+        );
+        assert!(
+            value["failures"][0].get("message").is_none(),
+            "failure message is duplicated in text and failures[].message"
+        );
+    }
+
+    #[test]
     fn pytest_verbose_summary_line_does_not_duplicate_failure() {
         let report = slice(args(
             "tests/test_x.py::test_a FAILED                                            [100%]\n\
