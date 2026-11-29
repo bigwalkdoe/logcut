@@ -210,7 +210,7 @@ logcut ask "why does the worker panic on startup?"
 
 `--stats` writes JSON size/token statistics to **stderr**, so stdout stays pipe-safe. `--workspace-root` controls which frames count as application code and where `path:line` snippets are read from.
 
-Defaults: `slice` tails 5,000 lines (`--tail-lines 5000`), keeps 3 context lines (`--context-lines 3`), and caps rendered text at 12,000 characters (`--max-chars 12000`); `build` reports 10 root causes (`--max-errors 10`) with the same context and character limits; `watch` keeps a 500-line ring (`--ring-lines 500`); `docker` tails 2,000 lines and `journal` 1,000 lines. `ask` requires `OPENAI_API_KEY`; `OPENAI_MODEL` defaults to `gpt-4o-mini` and `OPENAI_BASE_URL` to `https://api.openai.com/v1`.
+Defaults: `slice` tails 5,000 lines (`--tail-lines 5000`), keeps 3 context lines (`--context-lines 3`), and caps rendered text at 12,000 characters (`--max-chars 12000`); `build` reports 10 root causes (`--max-errors 10`) with 3 context lines (`--context-lines 3`) and a 12,000-character cap (`--max-chars 12000`), and tails the last 5,000 lines when reading a file (`--tail-lines 5000`); `watch` keeps a 500-line ring (`--ring-lines 500`); `docker` tails 2,000 lines and `journal` 1,000 lines. `ask` requires `OPENAI_API_KEY`; `OPENAI_MODEL` defaults to `gpt-4o-mini` and `OPENAI_BASE_URL` to `https://api.openai.com/v1`.
 
 ---
 
