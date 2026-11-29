@@ -48,6 +48,11 @@ static PYTEST_FAIL: LazyLock<Regex> =
 static PYTEST_VERBOSE_FAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?m)^(\S+)\s+FAILED\s+\[\s*\d+%\s*\]\s*$").expect("pytest verbose failure regex")
 });
+// pytest prints all progress rows first, then one shared FAILURES section whose
+// per-test tracebacks are headed by an underlined test name.
+static PYTEST_TRACEBACK_HEADER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^_{3,}\s*(.+?)\s*_{3,}\s*$").expect("pytest traceback header regex")
+});
 static GO_SUMMARY_FAIL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?m)^\s*FAIL\s+(\S+)").expect("go summary failure regex"));
 static JEST_FAIL: LazyLock<Regex> = LazyLock::new(|| {
@@ -118,6 +123,22 @@ fn extract_name(block: &str) -> Option<String> {
     })
 }
 
+fn extract_pytest_traceback_name(block: &str) -> Option<String> {
+    block.lines().find_map(|line| {
+        let clean = strip_ansi(line);
+        PYTEST_TRACEBACK_HEADER
+            .captures(&clean)
+            .and_then(|captures| captures.get(1))
+            .map(|name| name.as_str().trim().to_owned())
+    })
+}
+
+fn pytest_name_matches(full: &str, traceback_name: &str) -> bool {
+    full == traceback_name
+        || full.ends_with(traceback_name)
+        || full.rsplit("::").next() == Some(traceback_name)
+}
+
 fn language_for_path(path: &str) -> StackLanguage {
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".rs") {
@@ -184,6 +205,70 @@ pub fn parse_failures(text: &str, root: &Path, context_lines: usize) -> Vec<Test
         blocks.push(current.join("\n"));
     }
 
+    // In `pytest -v` the progress rows all precede a single shared FAILURES
+    // section. Pair each row with its own traceback; treating rows as plain
+    // block boundaries would give every row the first traceback's location.
+    let verbose_names: Vec<String> = blocks
+        .iter()
+        .filter_map(|block| {
+            let first = strip_ansi(block.lines().next()?);
+            PYTEST_VERBOSE_FAIL
+                .captures(&first)
+                .and_then(|captures| captures.get(1))
+                .map(|name| name.as_str().trim().to_owned())
+        })
+        .collect();
+
+    if !verbose_names.is_empty() {
+        let tracebacks: Vec<(String, String)> = blocks
+            .iter()
+            .filter_map(|block| {
+                extract_pytest_traceback_name(block).map(|name| (name, block.clone()))
+            })
+            .collect();
+        let mut used = vec![false; tracebacks.len()];
+        return verbose_names
+            .into_iter()
+            .map(|name| {
+                let message = tracebacks
+                    .iter()
+                    .enumerate()
+                    .find(|(index, (traceback_name, _))| {
+                        !used[*index] && pytest_name_matches(&name, traceback_name)
+                    })
+                    .map(|(index, (_, message))| {
+                        used[index] = true;
+                        message.clone()
+                    })
+                    .or_else(|| {
+                        blocks
+                            .iter()
+                            .find(|block| {
+                                block.lines().next().is_some_and(|line| {
+                                    let clean = strip_ansi(line);
+                                    PYTEST_VERBOSE_FAIL.is_match(&clean) && clean.contains(&name)
+                                })
+                            })
+                            .cloned()
+                    })
+                    .unwrap_or_else(|| name.clone());
+                let clean = strip_ansi(&message);
+                let (location, snippet) = match extract_frame(&clean) {
+                    Some((location, frame)) => {
+                        (Some(location), resolve_frame(root, &frame, context_lines))
+                    }
+                    None => (None, None),
+                };
+                TestFailure {
+                    name: Some(name),
+                    location,
+                    message,
+                    snippet,
+                }
+            })
+            .collect();
+    }
+
     let mut seen_names = HashSet::new();
     blocks
         .into_iter()
@@ -223,6 +308,7 @@ fn starts_named_failure(line: &str) -> bool {
         || clean.starts_with("test result: FAILED")
         || CARGO_FAIL.is_match(&clean)
         || PYTEST_VERBOSE_FAIL.is_match(&clean)
+        || PYTEST_TRACEBACK_HEADER.is_match(&clean)
         || clean.starts_with("FAILED ")
         || clean.starts_with("FAIL ")
         || clean.starts_with("✗ ")
@@ -505,6 +591,53 @@ mod tests {
                 Some("tests/test_x.py::test_a"),
                 Some("tests/test_x.py::test_b")
             ]
+        );
+    }
+
+    #[test]
+    fn pytest_verbose_tracebacks_attach_to_their_own_failure() {
+        let report = slice(args(
+            "tests/test_x.py::test_a FAILED                                            [ 50%]\n\
+             tests/test_x.py::test_b FAILED                                            [100%]\n\
+             =================================== FAILURES ===================================\n\
+             _______________________________ test_a ________________________________\n\
+             E       AssertionError: bad\n\
+             tests/test_x.py:4: AssertionError\n\
+             _______________________________ test_b ________________________________\n\
+             E       AssertionError: worse\n\
+             tests/test_x.py:9: AssertionError\n\
+             =========================== short test summary info ============================\n\
+             FAILED tests/test_x.py::test_a - AssertionError: bad\n\
+             FAILED tests/test_x.py::test_b - AssertionError: worse\n",
+        ))
+        .unwrap();
+
+        assert_eq!(report.failures.len(), 2, "{:?}", report.failures);
+        assert_eq!(
+            report.failures[0].name.as_deref(),
+            Some("tests/test_x.py::test_a")
+        );
+        assert_eq!(
+            report.failures[0].location.as_deref(),
+            Some("tests/test_x.py:4")
+        );
+        assert!(
+            report.failures[0].message.contains("AssertionError: bad"),
+            "{}",
+            report.failures[0].message
+        );
+        assert_eq!(
+            report.failures[1].name.as_deref(),
+            Some("tests/test_x.py::test_b")
+        );
+        assert_eq!(
+            report.failures[1].location.as_deref(),
+            Some("tests/test_x.py:9")
+        );
+        assert!(
+            report.failures[1].message.contains("AssertionError: worse"),
+            "{}",
+            report.failures[1].message
         );
     }
 
