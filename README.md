@@ -13,7 +13,7 @@
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-4B5563.svg)](https://registry.modelcontextprotocol.io)
 [![Homebrew](https://img.shields.io/badge/Homebrew-bigwalkdoe%2Ftap-FBB040.svg)](https://github.com/bigwalkdoe/homebrew-tap)
 
-[![logcut MCP server](https://mcprush.com/badge/logcut-mcp/card.svg)](https://mcprush.com/to/logcut-mcp?ref=badge)
+<a href="https://mcprush.com/to/logcut-mcp?ref=badge"><img width="380" height="200" src="https://mcprush.com/badge/logcut-mcp/card.svg" alt="logcut MCP server" /></a>
 
 Stop pasting 10,000-line logs and compiler walls into your LLM.<br/>
 `logcut` keeps the crashing frames, root causes, failing assertions, and exact source lines—and drops the rest.
