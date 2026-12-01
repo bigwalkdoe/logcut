@@ -1,4 +1,4 @@
-# Gitleaks configuration for clipwake
+# Gitleaks configuration for logcut
 # https://github.com/gitleaks/gitleaks
 
 [allowlist]
