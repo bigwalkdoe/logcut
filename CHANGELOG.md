@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
 ### Added
 
 - `logcut serve-http` (feature `http`): serves the MCP tools over Streamable HTTP at `/mcp` for hosted deployments, with `--host` / `--port` and `LOGCUT_HTTP_HOST` / `LOGCUT_HTTP_PORT`.
@@ -15,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - MCP `initialize` now reports `logcut` and the crate version in `serverInfo` instead of the `rmcp` SDK defaults.
+- Shortened MCP Registry `server.json` description to meet the 100-character limit.
 
 ## [0.3.0] - 2026-11-28
 
