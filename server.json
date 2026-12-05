@@ -13,6 +13,12 @@
       "registryType": "cargo",
       "identifier": "logcut",
       "version": "0.3.2",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
       "transport": {
         "type": "stdio"
       }
