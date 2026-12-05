@@ -7,12 +7,12 @@
     "url": "https://github.com/bigwalkdoe/logcut",
     "source": "github"
   },
-  "version": "0.3.1",
+  "version": "0.3.2",
   "packages": [
     {
       "registryType": "cargo",
       "identifier": "logcut",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "transport": {
         "type": "stdio"
       }

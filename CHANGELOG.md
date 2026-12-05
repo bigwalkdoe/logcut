@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-05
+
+### Changed
+- MCP tool surface: annotations on all six tools, explicit output schema for `get_last_crash`, TDQS-oriented tool descriptions.
+
 ## [0.3.1] - 2026-12-03
 
 ### Added
