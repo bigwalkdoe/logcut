@@ -12,9 +12,8 @@ use rmcp::{
 use crate::core::{
     self,
     models::{
-        LastCrashOutput, LastCrashRequest, SliceBuildArgs, SliceBuildReport,
-        SliceContainerRequest, SliceLogRequest, SliceReport, SliceServiceRequest, SliceTestArgs,
-        SliceTestReport,
+        LastCrashOutput, LastCrashRequest, SliceBuildArgs, SliceBuildReport, SliceContainerRequest,
+        SliceLogRequest, SliceReport, SliceServiceRequest, SliceTestArgs, SliceTestReport,
     },
 };
 
@@ -56,7 +55,12 @@ impl LogcutServer {
     #[tool(
         name = "slice_log",
         description = "Redact, deduplicate and slice a log file, piped text, or raw log string",
-        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn slice_log(
         &self,
@@ -70,7 +74,12 @@ impl LogcutServer {
     #[tool(
         name = "slice_test",
         description = "Strip passing test lines and slice failing tests with source context",
-        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn slice_test(
         &self,
@@ -109,7 +118,12 @@ impl LogcutServer {
     #[tool(
         name = "slice_build",
         description = "Collapse compiler error cascades into root causes with source context",
-        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn slice_build(
         &self,
@@ -123,7 +137,12 @@ impl LogcutServer {
     #[tool(
         name = "slice_container",
         description = "Slice Docker container logs with the logcut engine",
-        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn slice_container(
         &self,
@@ -141,7 +160,12 @@ impl LogcutServer {
     #[tool(
         name = "slice_service",
         description = "Slice a systemd unit's journal with the logcut engine",
-        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn slice_service(
         &self,
