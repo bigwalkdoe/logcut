@@ -357,6 +357,13 @@ pub struct LastCrashRequest {
     pub workspace_root: Option<String>,
 }
 
+/// Output of `get_last_crash`.
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+pub struct LastCrashOutput {
+    /// Raw crash report text captured by `logcut watch`.
+    pub report: String,
+}
+
 /// Compiler family that produced a diagnostic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]

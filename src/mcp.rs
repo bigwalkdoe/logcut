@@ -12,8 +12,9 @@ use rmcp::{
 use crate::core::{
     self,
     models::{
-        LastCrashRequest, SliceBuildArgs, SliceBuildReport, SliceContainerRequest, SliceLogRequest,
-        SliceReport, SliceServiceRequest, SliceTestArgs, SliceTestReport,
+        LastCrashOutput, LastCrashRequest, SliceBuildArgs, SliceBuildReport,
+        SliceContainerRequest, SliceLogRequest, SliceReport, SliceServiceRequest, SliceTestArgs,
+        SliceTestReport,
     },
 };
 
@@ -54,7 +55,8 @@ impl LogcutServer {
 impl LogcutServer {
     #[tool(
         name = "slice_log",
-        description = "Redact, deduplicate and slice a log file, piped text, or raw log string"
+        description = "Redact, deduplicate and slice a log file, piped text, or raw log string",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
     )]
     async fn slice_log(
         &self,
@@ -67,7 +69,8 @@ impl LogcutServer {
 
     #[tool(
         name = "slice_test",
-        description = "Strip passing test lines and slice failing tests with source context"
+        description = "Strip passing test lines and slice failing tests with source context",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
     )]
     async fn slice_test(
         &self,
@@ -80,24 +83,33 @@ impl LogcutServer {
 
     #[tool(
         name = "get_last_crash",
-        description = "Read the last crash report saved by `logcut watch`"
+        description = "Read the last crash report saved by `logcut watch`. Use to inspect the most recent captured crash; returns the raw report text. Boundary: reads one saved file under the workspace, never launches or monitors processes.",
+        output_schema = rmcp::model::object(rmcp::serde_json::json!({
+            "type": "object",
+            "properties": {
+                "report": {"type": "string", "description": "Raw crash report text captured by `logcut watch`."}
+            },
+            "required": ["report"]
+        })).into(),
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
     )]
     async fn get_last_crash(
         &self,
         Parameters(request): Parameters<LastCrashRequest>,
-    ) -> Result<Json<String>, String> {
+    ) -> Result<Json<LastCrashOutput>, String> {
         if !self.host_tools {
             return Err(HOST_ONLY_TOOL_ERROR.to_string());
         }
         let root = request.workspace_root.as_deref().unwrap_or(".");
         core::watch::read_last_crash(Path::new(root))
-            .map(Json)
+            .map(|report| Json(LastCrashOutput { report }))
             .map_err(|error| error.to_string())
     }
 
     #[tool(
         name = "slice_build",
-        description = "Collapse compiler error cascades into root causes with source context"
+        description = "Collapse compiler error cascades into root causes with source context",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
     )]
     async fn slice_build(
         &self,
@@ -110,7 +122,8 @@ impl LogcutServer {
 
     #[tool(
         name = "slice_container",
-        description = "Slice Docker container logs with the logcut engine"
+        description = "Slice Docker container logs with the logcut engine",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
     )]
     async fn slice_container(
         &self,
@@ -127,7 +140,8 @@ impl LogcutServer {
 
     #[tool(
         name = "slice_service",
-        description = "Slice a systemd unit's journal with the logcut engine"
+        description = "Slice a systemd unit's journal with the logcut engine",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
     )]
     async fn slice_service(
         &self,
