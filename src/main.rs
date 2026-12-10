@@ -265,6 +265,11 @@ fn write_documents(documents: &[(&str, String)]) -> Result<()> {
 async fn main() -> Result<()> {
     let cli = Cli::parse();
 
+    if let Err(e) = logcut::license::check().await {
+        eprintln!("license error: {e}");
+        std::process::exit(1);
+    }
+
     // Diagnostics never share stdout with JSON-RPC or piped reports.
     tracing_subscriber::fmt()
         .with_ansi(false)
