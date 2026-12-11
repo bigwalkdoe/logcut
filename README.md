@@ -16,7 +16,7 @@
 [![logcut MCP on mcprush](https://mcprush.com/badge/logcut-mcp/score.svg)](https://mcprush.com/to/logcut-mcp?ref=badge)
 
 Stop pasting 10,000-line logs and compiler walls into your LLM.<br/>
-`logcut` keeps the crashing frames, root causes, failing assertions, and exact source lines—and drops the rest.
+`logcut` keeps the crashing frames, root causes, failing assertions, and exact source lines,and drops the rest.
 
 [Why logcut?](#why-logcut) • [Quickstart](#quickstart) • [MCP Setup](#mcp-server-setup) • [CLI Usage](#cli-usage) • [Architecture](#architecture)
 
@@ -51,16 +51,16 @@ at logcut::handler::process (src/handler.rs:42:9)
 
 `logcut` is one Rust binary with two interfaces over the same pure-Rust core: an MCP server for AI hosts and a CLI for terminal pipelines. Each mode is built for the moment an agent or an engineer needs the failure, not the whole file.
 
-- **Stacktrace Slicing (`slice_log` / `logcut slice`)** — Redacts secrets, deduplicates error bursts, collapses consecutive vendor frames, and inlines the exact `path:line` source around surviving application frames.
-- **Compiler Cascade Collapsing (`slice_build` / `logcut build`)** — Parses `rustc`/`cargo`, `tsc`, `go build`, and `gcc`/`clang` output, merges repeated cascades, and reports root causes with occurrence counts.
-- **Test-Failure Slicing (`slice_test` / `logcut test`)** — Handles cargo, pytest, jest/vitest, and go test; strips passing lines while keeping assertion diffs and source context.
-- **Structured NDJSON (`--min-level`, `--where`)** — Detects NDJSON automatically, drops static `pid`/`hostname`/`v` metadata, filters by severity and field value, and attaches up to five correlated `INFO`/`WARN` breadcrumbs to each error.
-- **Redaction by Default** — Masks Bearer tokens, `sk-`/`rk-` keys, GitHub and AWS credentials, credential-bearing database URLs, and `api_key`/`password`/`secret` assignments before anything reaches your LLM.
-- **Crash Capture (`logcut watch` / `get_last_crash`)** — Streams a command, keeps a 500-line ring buffer, and atomically writes `.logcut/last-crash.md` when a panic, traceback, fatal error, or non-zero exit appears.
-- **Docker & systemd Sources (`slice_container` / `slice_service`)** — Runs the same slicing engine over `docker logs` and `journalctl` output, with explicit argument arrays instead of shell interpolation.
-- **Hosted Streamable HTTP (`serve-http`)** — Serves the same six MCP tools at `/mcp` behind the `http` feature for managed hosting, with a stateless server and no persistent disk.
-- **One Core, Two Interfaces** — `logcut mcp` and the CLI share one pure-Rust core, and MCP schemas are generated from the same structs so the contracts cannot drift.
-- **Built to Pair with treecut** — `treecut` maps the codebase; `logcut` explains what broke at runtime. Together they give an agent the code map and the failure evidence.
+- **Stacktrace Slicing (`slice_log` / `logcut slice`)**, Redacts secrets, deduplicates error bursts, collapses consecutive vendor frames, and inlines the exact `path:line` source around surviving application frames.
+- **Compiler Cascade Collapsing (`slice_build` / `logcut build`)**, Parses `rustc`/`cargo`, `tsc`, `go build`, and `gcc`/`clang` output, merges repeated cascades, and reports root causes with occurrence counts.
+- **Test-Failure Slicing (`slice_test` / `logcut test`)**, Handles cargo, pytest, jest/vitest, and go test; strips passing lines while keeping assertion diffs and source context.
+- **Structured NDJSON (`--min-level`, `--where`)**, Detects NDJSON automatically, drops static `pid`/`hostname`/`v` metadata, filters by severity and field value, and attaches up to five correlated `INFO`/`WARN` breadcrumbs to each error.
+- **Redaction by Default**, Masks Bearer tokens, `sk-`/`rk-` keys, GitHub and AWS credentials, credential-bearing database URLs, and `api_key`/`password`/`secret` assignments before anything reaches your LLM.
+- **Crash Capture (`logcut watch` / `get_last_crash`)**, Streams a command, keeps a 500-line ring buffer, and atomically writes `.logcut/last-crash.md` when a panic, traceback, fatal error, or non-zero exit appears.
+- **Docker & systemd Sources (`slice_container` / `slice_service`)**, Runs the same slicing engine over `docker logs` and `journalctl` output, with explicit argument arrays instead of shell interpolation.
+- **Hosted Streamable HTTP (`serve-http`)**, Serves the same six MCP tools at `/mcp` behind the `http` feature for managed hosting, with a stateless server and no persistent disk.
+- **One Core, Two Interfaces**, `logcut mcp` and the CLI share one pure-Rust core, and MCP schemas are generated from the same structs so the contracts cannot drift.
+- **Built to Pair with treecut**, `treecut` maps the codebase; `logcut` explains what broke at runtime. Together they give an agent the code map and the failure evidence.
 
 ---
 
@@ -239,7 +239,7 @@ at logcut::handler::process (src/handler.rs:42:9)
 
 ```text
 == Compiler errors ==
-[1] E0277 src/api.rs:42:18 — the trait bound `User: Serialize` is not satisfied
+[1] E0277 src/api.rs:42:18, the trait bound `User: Serialize` is not satisfied
     [+3 trait/note lines collapsed]
     | serde_json::to_string(user)
 
@@ -349,10 +349,10 @@ cargo build --no-default-features --features mcp   # MCP-only server
 
 Start with the [documentation index](docs/README.md):
 
-- [Usage guide](docs/usage.md) — commands, flags, defaults, and examples
-- [MCP and agent reference](docs/mcp.md) — stdio tools, host setup, and `logcut ask`
-- [Architecture guide](docs/architecture.md) — modules, invariants, and extension points
-- [Troubleshooting](docs/troubleshooting.md) — common symptoms and fixes
+- [Usage guide](docs/usage.md), commands, flags, defaults, and examples
+- [MCP and agent reference](docs/mcp.md), stdio tools, host setup, and `logcut ask`
+- [Architecture guide](docs/architecture.md), modules, invariants, and extension points
+- [Troubleshooting](docs/troubleshooting.md), common symptoms and fixes
 
 ---
 
@@ -368,7 +368,7 @@ cargo publish --dry-run
 
 ## Contributing
 
-Contributions are welcome—especially new language parsers, compiler-output fixtures, and redaction edge cases. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, validation expectations, and PR guidance, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+Contributions are welcome,especially new language parsers, compiler-output fixtures, and redaction edge cases. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, validation expectations, and PR guidance, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Privacy
 
