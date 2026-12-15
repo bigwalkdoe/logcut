@@ -382,3 +382,7 @@ Dual-licensed under either of:
 - **MIT License** ([LICENSE-MIT](LICENSE-MIT) or http://opensource.org)
 
 at your option.
+
+## License
+
+Free to use locally. For supported/licensed use, get a license at [Arcvanti Devtools](https://devtools-licensing.fly.dev/catalog/) — or get the [Bundle](https://devtools-licensing.fly.dev/catalog/) for all tools.
