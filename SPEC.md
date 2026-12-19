@@ -63,7 +63,7 @@ name = "logcut"
 version = "0.3.0"
 edition = "2024"
 description = "Local-first stacktrace, runtime log & compiler error slicing for AI coding agents and terminal pipelines"
-license = "MIT OR Apache-2.0"
+license = "Proprietary"
 keywords = ["mcp", "logs", "stacktrace", "debugging", "cli"]
 categories = ["command-line-utilities", "development-tools"]
 documentation = "https://docs.rs/logcut"
@@ -145,7 +145,7 @@ Parse stack frames, classify each frame as **`AppFrame`** (inside workspace root
    * Implement `sources.rs`, `src/mcp.rs` (`rmcp` stdio server), `src/agent.rs`, and `src/main.rs` (`slice`, `docker`, `journal`, `ask`, `mcp`, `init`, plus `--stats`).
    * Verify `cargo build`, `cargo build --no-default-features --features mcp`, and a child-process JSON-RPC `initialize` + `tools/list` stdio handshake test.
 4. **Phase 4 — Docs & Release Prep** (delivered in v0.1.0):
-   * Write `README.md` showing how `logcut` + `treecut` work together in OpenCode/Claude Code/Cursor, add `LICENSE-MIT` and `LICENSE-APACHE`, and verify `cargo publish --dry-run`.
+   * Write `README.md` showing how `logcut` + `treecut` work together in OpenCode/Claude Code/Cursor, add the proprietary `LICENSE`, and verify `cargo publish --dry-run`.
 5. **Phase 5 — Compiler Error Slicing, CI & Release Automation** (delivered in v0.2.0):
    * Add `src/core/compiler.rs` with `rustc`/`tsc`/`go`/`clang` parsers and cascade deduplication, fixtures, and integration tests.
    * Expose `slice_build` through MCP, the agent loop, and `logcut build [FILE]`; add `.github/workflows/ci.yml` for cross-OS checks and tagged releases.
