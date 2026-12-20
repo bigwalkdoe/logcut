@@ -23,7 +23,7 @@ Don't use it for reading source files - use treecut or the file tools for that.
 
 ```bash
 cargo install logcut                      # or: brew install bigwalkdoe/tap/logcut
-logcut init --all                         # wires MCP config + /debug-log command for OpenCode, Claude Code, Cursor
+logcut init --all                         # wires MCP config + /debug-log command for OpenCode, Claude Code, Cursor (existing config files are kept, not merged)
 cargo test 2>&1 | logcut test --stats      # first slice
 ```
 
@@ -74,5 +74,5 @@ cargo test 2>&1 | logcut test --stats      # first slice
 
 ## For other agents
 
-- **OpenCode / Claude Code / Cursor**: `logcut init --all` writes the MCP config and the `/debug-log` slash command for each; rerunning is safe.
+- **OpenCode / Claude Code / Cursor**: `logcut init --all` writes the MCP config and the `/debug-log` slash command for each; rerunning is safe. Existing config files are kept as-is (init skips files that already exist), so merge any new entry manually.
 - **Generic**: configure a stdio server with command `logcut`, args `["mcp"]`.

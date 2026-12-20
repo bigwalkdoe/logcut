@@ -66,6 +66,9 @@ impl LogcutServer {
         &self,
         Parameters(request): Parameters<SliceLogRequest>,
     ) -> Result<Json<SliceReport>, String> {
+        if !self.host_tools {
+            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        }
         core::slice_log(request)
             .map(Json)
             .map_err(|error| error.to_string())
@@ -85,6 +88,9 @@ impl LogcutServer {
         &self,
         Parameters(request): Parameters<SliceTestArgs>,
     ) -> Result<Json<SliceTestReport>, String> {
+        if !self.host_tools {
+            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        }
         core::slice_test(request)
             .map(Json)
             .map_err(|error| error.to_string())
@@ -129,6 +135,9 @@ impl LogcutServer {
         &self,
         Parameters(request): Parameters<SliceBuildArgs>,
     ) -> Result<Json<SliceBuildReport>, String> {
+        if !self.host_tools {
+            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        }
         core::slice_build(request)
             .map(Json)
             .map_err(|error| error.to_string())
@@ -208,7 +217,10 @@ pub async fn serve() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::models::{LastCrashRequest, SliceContainerRequest, SliceServiceRequest};
+    use crate::core::models::{
+        LastCrashRequest, SliceBuildArgs, SliceContainerRequest, SliceLogRequest,
+        SliceServiceRequest, SliceTestArgs,
+    };
 
     #[tokio::test]
     async fn stdio_tools_keep_host_access() {
@@ -266,6 +278,45 @@ mod tests {
             .await
             .err()
             .expect("hosted last-crash tool must refuse");
+        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
+
+    #[tokio::test]
+    async fn hosted_slice_log_tool_requires_local_install() {
+        let err = LogcutServer::for_hosted()
+            .slice_log(Parameters(SliceLogRequest {
+                path: Some("app.log".into()),
+                ..Default::default()
+            }))
+            .await
+            .err()
+            .expect("hosted slice_log tool must refuse");
+        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
+
+    #[tokio::test]
+    async fn hosted_slice_test_tool_requires_local_install() {
+        let err = LogcutServer::for_hosted()
+            .slice_test(Parameters(SliceTestArgs {
+                path: Some("tests/test_x.py".into()),
+                ..Default::default()
+            }))
+            .await
+            .err()
+            .expect("hosted slice_test tool must refuse");
+        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
+
+    #[tokio::test]
+    async fn hosted_slice_build_tool_requires_local_install() {
+        let err = LogcutServer::for_hosted()
+            .slice_build(Parameters(SliceBuildArgs {
+                path: Some("src/main.rs".into()),
+                ..Default::default()
+            }))
+            .await
+            .err()
+            .expect("hosted slice_build tool must refuse");
         assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
     }
 }
