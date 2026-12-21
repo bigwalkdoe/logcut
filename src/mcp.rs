@@ -64,10 +64,14 @@ impl LogcutServer {
     )]
     async fn slice_log(
         &self,
-        Parameters(request): Parameters<SliceLogRequest>,
+        Parameters(mut request): Parameters<SliceLogRequest>,
     ) -> Result<Json<SliceReport>, String> {
-        if !self.host_tools && request.path.is_some() {
-            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        if !self.host_tools {
+            if request.path.is_some() {
+                return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            }
+            // Prevent arbitrary host file reads via source-context resolution.
+            request.workspace_root = None;
         }
         core::slice_log(request)
             .map(Json)
@@ -86,10 +90,13 @@ impl LogcutServer {
     )]
     async fn slice_test(
         &self,
-        Parameters(request): Parameters<SliceTestArgs>,
+        Parameters(mut request): Parameters<SliceTestArgs>,
     ) -> Result<Json<SliceTestReport>, String> {
-        if !self.host_tools && request.path.is_some() {
-            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        if !self.host_tools {
+            if request.path.is_some() {
+                return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            }
+            request.workspace_root = None;
         }
         core::slice_test(request)
             .map(Json)
@@ -133,10 +140,13 @@ impl LogcutServer {
     )]
     async fn slice_build(
         &self,
-        Parameters(request): Parameters<SliceBuildArgs>,
+        Parameters(mut request): Parameters<SliceBuildArgs>,
     ) -> Result<Json<SliceBuildReport>, String> {
-        if !self.host_tools && request.path.is_some() {
-            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+        if !self.host_tools {
+            if request.path.is_some() {
+                return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            }
+            request.workspace_root = None;
         }
         core::slice_build(request)
             .map(Json)
