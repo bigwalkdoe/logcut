@@ -51,16 +51,16 @@ at logcut::handler::process (src/handler.rs:42:9)
 
 `logcut` is one Rust binary with two interfaces over the same pure-Rust core: an MCP server for AI hosts and a CLI for terminal pipelines. Each mode is built for the moment an agent or an engineer needs the failure, not the whole file.
 
-- **Stacktrace Slicing (`slice_log` / `logcut slice`)**, Redacts secrets, deduplicates error bursts, collapses consecutive vendor frames, and inlines the exact `path:line` source around surviving application frames.
-- **Compiler Cascade Collapsing (`slice_build` / `logcut build`)**, Parses `rustc`/`cargo`, `tsc`, `go build`, and `gcc`/`clang` output, merges repeated cascades, and reports root causes with occurrence counts.
-- **Test-Failure Slicing (`slice_test` / `logcut test`)**, Handles cargo, pytest, jest/vitest, and go test; strips passing lines while keeping assertion diffs and source context.
-- **Structured NDJSON (`--min-level`, `--where`)**, Detects NDJSON automatically, drops static `pid`/`hostname`/`v` metadata, filters by severity and field value, and attaches up to five correlated `INFO`/`WARN` breadcrumbs to each error.
-- **Redaction by Default**, Masks Bearer tokens, `sk-`/`rk-` keys, GitHub and AWS credentials, credential-bearing database URLs, and `api_key`/`password`/`secret` assignments before anything reaches your LLM.
-- **Crash Capture (`logcut watch` / `get_last_crash`)**, Streams a command, keeps a 500-line ring buffer, and atomically writes `.logcut/last-crash.md` when a panic, traceback, fatal error, or non-zero exit appears.
-- **Docker & systemd Sources (`slice_container` / `slice_service`)**, Runs the same slicing engine over `docker logs` and `journalctl` output, with explicit argument arrays instead of shell interpolation.
-- **Hosted Streamable HTTP (`serve-http`)**, Serves the same six MCP tools at `/mcp` behind the `http` feature for managed hosting, with a stateless server and no persistent disk.
-- **One Core, Two Interfaces**, `logcut mcp` and the CLI share one pure-Rust core, and MCP schemas are generated from the same structs so the contracts cannot drift.
-- **Built to Pair with treecut**, `treecut` maps the codebase; `logcut` explains what broke at runtime. Together they give an agent the code map and the failure evidence.
+• **Stacktrace Slicing (`slice_log` / `logcut slice`)**, Redacts secrets, deduplicates error bursts, collapses consecutive vendor frames, and inlines the exact `path:line` source around surviving application frames.
+• **Compiler Cascade Collapsing (`slice_build` / `logcut build`)**, Parses `rustc`/`cargo`, `tsc`, `go build`, and `gcc`/`clang` output, merges repeated cascades, and reports root causes with occurrence counts.
+• **Test-Failure Slicing (`slice_test` / `logcut test`)**, Handles cargo, pytest, jest/vitest, and go test; strips passing lines while keeping assertion diffs and source context.
+• **Structured NDJSON (`--min-level`, `--where`)**, Detects NDJSON automatically, drops static `pid`/`hostname`/`v` metadata, filters by severity and field value, and attaches up to five correlated `INFO`/`WARN` breadcrumbs to each error.
+• **Redaction by Default**, Masks Bearer tokens, `sk-`/`rk-` keys, GitHub and AWS credentials, credential-bearing database URLs, and `api_key`/`password`/`secret` assignments before anything reaches your LLM.
+• **Crash Capture (`logcut watch` / `get_last_crash`)**, Streams a command, keeps a 500-line ring buffer, and atomically writes `.logcut/last-crash.md` when a panic, traceback, fatal error, or non-zero exit appears.
+• **Docker & systemd Sources (`slice_container` / `slice_service`)**, Runs the same slicing engine over `docker logs` and `journalctl` output, with explicit argument arrays instead of shell interpolation.
+• **Hosted Streamable HTTP (`serve-http`)**, Serves the same six MCP tools at `/mcp` behind the `http` feature for managed hosting, with a stateless server and no persistent disk.
+• **One Core, Two Interfaces**, `logcut mcp` and the CLI share one pure-Rust core, and MCP schemas are generated from the same structs so the contracts cannot drift.
+• **Built to Pair with treecut**, `treecut` maps the codebase; `logcut` explains what broke at runtime. Together they give an agent the code map and the failure evidence.
 
 ---
 
@@ -321,11 +321,11 @@ The `/debug-log` command created by `logcut init` gives the agent that workflow 
    └──────────────────────────────────────────────────────────┘
 ```
 
-- **stdout is reserved for reports and JSON-RPC.** Diagnostics, tracing, and `--stats` go to stderr, so MCP framing and terminal pipelines stay clean.
-- **Redaction runs before rendering and again over the final text.** Structured `snippets` remain raw source lines; treat them as sensitive if your sources hold credentials.
-- **File input is tailed backwards in 8 KiB chunks.** The reader never seeks from the beginning or allocates the whole file, and `max_chars` truncates rendered text only.
-- **MCP schemas are generated from the same Rust structs (`schemars`).** The published contract cannot drift from the implementation.
-- **Hosted mode is stateless.** No tool writes files, creates caches, or needs a persistent disk, and host-dependent tools are refused there.
+• **stdout is reserved for reports and JSON-RPC.** Diagnostics, tracing, and `--stats` go to stderr, so MCP framing and terminal pipelines stay clean.
+• **Redaction runs before rendering and again over the final text.** Structured `snippets` remain raw source lines; treat them as sensitive if your sources hold credentials.
+• **File input is tailed backwards in 8 KiB chunks.** The reader never seeks from the beginning or allocates the whole file, and `max_chars` truncates rendered text only.
+• **MCP schemas are generated from the same Rust structs (`schemars`).** The published contract cannot drift from the implementation.
+• **Hosted mode is stateless.** No tool writes files, creates caches, or needs a persistent disk, and host-dependent tools are refused there.
 
 ---
 
@@ -349,10 +349,10 @@ cargo build --no-default-features --features mcp   # MCP-only server
 
 Start with the [documentation index](docs/README.md):
 
-- [Usage guide](docs/usage.md), commands, flags, defaults, and examples
-- [MCP and agent reference](docs/mcp.md), stdio tools, host setup, and `logcut ask`
-- [Architecture guide](docs/architecture.md), modules, invariants, and extension points
-- [Troubleshooting](docs/troubleshooting.md), common symptoms and fixes
+• [Usage guide](docs/usage.md), commands, flags, defaults, and examples
+• [MCP and agent reference](docs/mcp.md), stdio tools, host setup, and `logcut ask`
+• [Architecture guide](docs/architecture.md), modules, invariants, and extension points
+• [Troubleshooting](docs/troubleshooting.md), common symptoms and fixes
 
 ---
 
@@ -383,7 +383,7 @@ https://arcvanti-devtools.fly.dev/catalog/
 
 ## Commercial License
 
-Evaluate locally. For supported/production use, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/) — or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
+Evaluate locally. For supported/production use, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/): or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
 
 ### Activate a license
 
