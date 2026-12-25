@@ -25,9 +25,12 @@ use models::{
 };
 
 /// Slice a file, piped text, or raw string into a compact diagnostic report.
+const MAX_TAIL_LINES: usize = 20_000;
+const MAX_CHARS: usize = 200_000;
+
 pub fn slice_log(request: SliceLogRequest) -> Result<SliceReport> {
     json_log::validate(request.min_level.as_deref(), &request.where_filters)?;
-    let tail_lines = request.tail_lines.unwrap_or(5000);
+    let tail_lines = request.tail_lines.unwrap_or(5000).min(MAX_TAIL_LINES);
     let raw = match (&request.path, &request.raw_text) {
         (Some(path), _) => sources::read_log_tail(Path::new(path), tail_lines)?,
         (None, Some(text)) => sources::tail_text(text, tail_lines),
@@ -42,7 +45,7 @@ pub fn slice_log(request: SliceLogRequest) -> Result<SliceReport> {
             &request.where_filters,
         )?;
         let mut text = redactor::redact(&json_log::render(&entries));
-        let max_chars = request.max_chars.unwrap_or(12_000);
+        let max_chars = request.max_chars.unwrap_or(12_000).min(MAX_CHARS);
         if text.len() > max_chars {
             let marker = "\n… [truncated]";
             let budget = max_chars.saturating_sub(marker.len()).min(text.len());
@@ -120,7 +123,7 @@ pub fn slice_log(request: SliceLogRequest) -> Result<SliceReport> {
     // Source snippets are read from disk, so redact once more over the final
     // rendered text before anything can reach an LLM or MCP client.
     let mut text = redactor::redact(&sections.join("\n\n"));
-    let max_chars = request.max_chars.unwrap_or(12_000);
+    let max_chars = request.max_chars.unwrap_or(12_000).min(MAX_CHARS);
     if text.len() > max_chars {
         let marker = "\n… [truncated]";
         let budget = max_chars.saturating_sub(marker.len()).min(text.len());
@@ -200,9 +203,10 @@ impl SliceLogRequest {
 /// Slice compiler diagnostics into root causes with source context.
 pub fn slice_build(request: SliceBuildArgs) -> Result<SliceBuildReport> {
     let raw = match (&request.path, &request.raw_text) {
-        (Some(path), _) => {
-            sources::read_log_tail(Path::new(path), request.tail_lines.unwrap_or(5000))?
-        }
+        (Some(path), _) => sources::read_log_tail(
+            Path::new(path),
+            request.tail_lines.unwrap_or(5000).min(MAX_TAIL_LINES),
+        )?,
         (None, Some(text)) => text.clone(),
         _ => bail!("provide path or raw_text to build"),
     };
@@ -282,7 +286,7 @@ pub fn slice_build(request: SliceBuildArgs) -> Result<SliceBuildReport> {
     }
 
     let mut text = redactor::redact(&sections.join("\n\n"));
-    let max_chars = request.max_chars.unwrap_or(12_000);
+    let max_chars = request.max_chars.unwrap_or(12_000).min(MAX_CHARS);
     if text.len() > max_chars {
         let marker = "\n… [truncated]";
         let budget = max_chars.saturating_sub(marker.len()).min(text.len());

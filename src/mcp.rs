@@ -64,10 +64,14 @@ impl LogcutServer {
     )]
     async fn slice_log(
         &self,
-        Parameters(request): Parameters<SliceLogRequest>,
+        Parameters(mut request): Parameters<SliceLogRequest>,
     ) -> Result<Json<SliceReport>, String> {
         if !self.host_tools {
-            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            if request.path.is_some() {
+                return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            }
+            // Prevent arbitrary host file reads via source-context resolution.
+            request.workspace_root = None;
         }
         core::slice_log(request)
             .map(Json)
@@ -86,10 +90,13 @@ impl LogcutServer {
     )]
     async fn slice_test(
         &self,
-        Parameters(request): Parameters<SliceTestArgs>,
+        Parameters(mut request): Parameters<SliceTestArgs>,
     ) -> Result<Json<SliceTestReport>, String> {
         if !self.host_tools {
-            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            if request.path.is_some() {
+                return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            }
+            request.workspace_root = None;
         }
         core::slice_test(request)
             .map(Json)
@@ -133,10 +140,13 @@ impl LogcutServer {
     )]
     async fn slice_build(
         &self,
-        Parameters(request): Parameters<SliceBuildArgs>,
+        Parameters(mut request): Parameters<SliceBuildArgs>,
     ) -> Result<Json<SliceBuildReport>, String> {
         if !self.host_tools {
-            return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            if request.path.is_some() {
+                return Err(HOST_ONLY_TOOL_ERROR.to_string());
+            }
+            request.workspace_root = None;
         }
         core::slice_build(request)
             .map(Json)
@@ -217,10 +227,7 @@ pub async fn serve() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::models::{
-        LastCrashRequest, SliceBuildArgs, SliceContainerRequest, SliceLogRequest,
-        SliceServiceRequest, SliceTestArgs,
-    };
+    use crate::core::models::{LastCrashRequest, SliceContainerRequest, SliceServiceRequest};
 
     #[tokio::test]
     async fn stdio_tools_keep_host_access() {
@@ -282,41 +289,60 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn hosted_slice_log_tool_requires_local_install() {
+    async fn hosted_slice_log_path_requires_local_install() {
+        use crate::core::models::SliceLogRequest;
         let err = LogcutServer::for_hosted()
             .slice_log(Parameters(SliceLogRequest {
-                path: Some("app.log".into()),
-                ..Default::default()
+                path: Some("/etc/passwd".into()),
+                raw_text: None,
+                workspace_root: Some(".".into()),
+                tail_lines: Some(10),
+                context_lines: None,
+                include_vendor_frames: None,
+                max_chars: Some(1000),
+                min_level: None,
+                where_filters: vec![],
             }))
             .await
             .err()
-            .expect("hosted slice_log tool must refuse");
+            .expect("hosted path read must refuse");
         assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
     }
 
     #[tokio::test]
-    async fn hosted_slice_test_tool_requires_local_install() {
-        let err = LogcutServer::for_hosted()
-            .slice_test(Parameters(SliceTestArgs {
-                path: Some("tests/test_x.py".into()),
-                ..Default::default()
-            }))
-            .await
-            .err()
-            .expect("hosted slice_test tool must refuse");
-        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
-    }
-
-    #[tokio::test]
-    async fn hosted_slice_build_tool_requires_local_install() {
+    async fn hosted_slice_build_path_requires_local_install() {
+        use crate::core::models::SliceBuildArgs;
         let err = LogcutServer::for_hosted()
             .slice_build(Parameters(SliceBuildArgs {
-                path: Some("src/main.rs".into()),
-                ..Default::default()
+                path: Some("/etc/passwd".into()),
+                raw_text: None,
+                workspace_root: Some(".".into()),
+                tail_lines: Some(10),
+                max_errors: None,
+                context_lines: None,
+                max_chars: Some(1000),
             }))
             .await
             .err()
-            .expect("hosted slice_build tool must refuse");
+            .expect("hosted path read must refuse");
+        assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
+    }
+
+    #[tokio::test]
+    async fn hosted_slice_test_path_requires_local_install() {
+        use crate::core::models::SliceTestArgs;
+        let err = LogcutServer::for_hosted()
+            .slice_test(Parameters(SliceTestArgs {
+                path: Some("/etc/passwd".into()),
+                raw_text: None,
+                workspace_root: Some(".".into()),
+                tail_lines: Some(10),
+                context_lines: None,
+                max_chars: Some(1000),
+            }))
+            .await
+            .err()
+            .expect("hosted path read must refuse");
         assert!(err.contains(HOST_ONLY_TOOL_ERROR), "{err}");
     }
 }
