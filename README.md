@@ -7,7 +7,7 @@
 [![Crates.io](https://img.shields.io/crates/v/logcut.svg)](https://crates.io/crates/logcut)
 [![docs.rs](https://docs.rs/logcut/badge.svg)](https://docs.rs/logcut)
 [![CI](https://github.com/bigwalkdoe/logcut/actions/workflows/ci.yml/badge.svg)](https://github.com/bigwalkdoe/logcut/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/License-Proprietary-blue.svg)](#license)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](#license)
 [![Built With Rust](https://img.shields.io/badge/built_with-Rust-CE422B.svg)](https://rust-lang.org)
 [![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8A2BE2.svg)](https://modelcontextprotocol.io)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-4B5563.svg)](https://registry.modelcontextprotocol.io)
@@ -376,12 +376,13 @@ Contributions are welcome,especially new language parsers, compiler-output fixtu
 
 ## License
 
-Proprietary. Copyright (c) 2026 logcut contributors. All rights reserved.
-No use, copy, modify, distribute, or sublicense rights are granted except
-under a commercial license agreement. Commercial licenses:
-https://arcvanti-devtools.fly.dev/catalog/
+Community edition: MIT License. Copyright (c) 2026 Arcvanti. See [LICENSE](LICENSE).
+
+The bundled `arcvanti-license-sdk` is proprietary and licensed under its own terms; see [NOTICE](NOTICE).
 
 ## Commercial License
+
+Evaluate locally under the MIT license. For supported/production use with license enforcement, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/): or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
 
 Evaluate locally. For supported/production use, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/): or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
 
